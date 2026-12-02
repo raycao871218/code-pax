@@ -27,11 +27,37 @@ The full prompts are the six matching `animation/{codex,claude}-{focus,work,rest
 
 On macOS, regenerate with `swift scripts/package_smooth_motion_frames.swift codex` and the same command with `claude`. On Windows, run `powershell -File scripts/package_smooth_motion_frames.ps1 codex`, repeat with `claude`, then `node scripts/assemble_motion_previews.mjs`. The old four-frame generators explicitly redirect to prevent partially overwriting the new library.
 
-Twelve `animation/{codex,claude}-{thinking,reading,typing,replying,celebrating,focusing}-preview.gif` files show the packaged frames with runtime timing. Working motions rotate after two complete loops within the activity's motion pool; their starting variant changes between activities. Completion plays once and holds its last frame. Reduced motion and background scene handling remain supported. Custom Codex animations retain their imported frame timing.
+Twelve `animation/{codex,claude}-{thinking,reading,typing,replying,celebrating,focusing}-preview.gif` files show the packaged frames with runtime timing. Working motions rotate after two complete loops within the activity's motion pool; their starting variant changes between activities. Completion plays once, then returns to the idle portrait described below. Reduced motion and background scene handling remain supported. Custom Codex animations retain their imported frame timing.
 
 The earlier `codepax-terminal-concept-v2.png` terminal icon is retained as a historical design.
 
 Run `swift scripts/generate_icon.swift` from the repository root to regenerate both assets from this source without changing the composition.
+
+## Idle expressions (six frames)
+
+The built-in imagegen tool generated `animation/codex-idle-sheet-v1.png` and
+`animation/claude-idle-sheet-v1.png` from the corresponding transparent portraits.
+Each source is a 3-column, 2-row sheet read left to right, top to bottom.
+
+- Codex prompt: preserve the lilac-haired horned character, clothing and headset;
+  keep a tiny constant closed-mouth smile, stationary head and body; six stages
+  of a natural blink (open, 75 percent, 35 percent, closed, half open, open).
+  No head tilt, raised gaze, pout, exaggerated smile or extra blush.
+- Claude prompt: preserve the orange-haired character, daisy, black bow and
+  clothing; keep the half-lidded amber sideways gaze and proud, aloof personality;
+  six stages of a subtle cheek puff and pout, then relax to the original pose.
+  Head and body stay stationary; no kiss lips, smiles, winks or added symbols.
+- Both: identical framing and scale, transparent background, no labels or props.
+
+Run `swift scripts/package_idle_frames.swift` to produce twelve 320px runtime
+assets named `{CodePax,Claude}Idle0...5`. Claude's source columns drift left;
+packaging compensates by `[0, 7, 13, 0, 7, 12]` source pixels. Frame 5 uses
+frame 0's exact rest drawing to eliminate the loop seam. Codex holds its rest
+pose for six seconds, Claude for eight seconds, then plays the brief action.
+Only the new-session portraits and newest idle/completed companion reply use
+these actions. Existing work animations, custom avatars, and static history
+portraits keep their own behavior. Reduced motion and inactive scenes pause
+idle playback; no per-frame timer runs while resting.
 
 ## Previous headset portrait
 

@@ -129,7 +129,7 @@ struct CompanionAvatar: View {
         let animation = agent == "codex" ? store.appearance.animation : nil
         let hasAnimation = animation != nil || (character != nil && (agent != "codex" || !store.appearance.isCustom))
         let celebrating = state == .completed && animation == nil && hasAnimation
-        let showsAnimation = hasAnimation && !reduceMotion && (state.animates || celebrating)
+        let showsAnimation = hasAnimation && !reduceMotion && (state.animates || (celebrating && !celebrationFinished))
         let playing = showsAnimation && scenePhase == .active && (!celebrating || !celebrationFinished)
         Group {
             if showsAnimation {
@@ -145,7 +145,7 @@ struct CompanionAvatar: View {
                         }
                     }.clipShape(RoundedRectangle(cornerRadius: 10))
                 }
-            } else { AssistantPortrait(agent: agent) }
+            } else { AssistantPortrait(agent: agent, animatesIdle: state == .idle || state == .completed) }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("\(cliAgentTitle(agent))，\(L10n.text(state.title))")
         .onChange(of: playing) { _, active in if active { started = Date() } }

@@ -5,6 +5,23 @@ import UniformTypeIdentifiers
 @testable import CodePax
 
 final class InteractionTests: XCTestCase {
+    func testIdleAssetsAreCompleteTransparentAndReturnToTheSameRestPose() throws {
+        for character in [AssistantCharacter.codex, .claude] {
+            let frames = try (0..<6).map { index in
+                try XCTUnwrap(UIImage(named: IdlePortraitFrames.asset(for: character, frame: index),
+                                      in: Bundle(for: WorkspaceModel.self), compatibleWith: nil)?.cgImage)
+            }
+            for frame in frames {
+                XCTAssertEqual(frame.width, 320)
+                XCTAssertEqual(frame.height, 320)
+                XCTAssertTrue([CGImageAlphaInfo.premultipliedLast, .premultipliedFirst, .last, .first].contains(frame.alphaInfo))
+            }
+            let data = frames.compactMap { UIImage(cgImage: $0).pngData() }
+            XCTAssertEqual(data.first, data.last, "The idle loop must return to exactly the same rest pose")
+            XCTAssertGreaterThanOrEqual(Set(data).count, 5, "Missing distinct expression transitions")
+        }
+    }
+
     func testClaudeAvatarPausesAndHasDistinctWorkingAndBlinkPoses() {
         XCTAssertEqual(ClaudeAvatarPose.phase(elapsed: 0.4, state: .executing, animated: true), 1)
         XCTAssertEqual(ClaudeAvatarPose.phase(elapsed: 1.1, state: .thinking, animated: true), 2)
