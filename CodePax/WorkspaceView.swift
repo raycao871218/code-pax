@@ -508,12 +508,7 @@ struct WorkspaceView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 16) {
-                    if model.newAgent == "claude" && !model.createsTerminal {
-                        ClaudeAvatar(animated: true).frame(width: 64, height: 56)
-                    } else {
-                        Image(systemName: model.createsTerminal ? "terminal" : "bubble.left.and.bubble.right")
-                            .font(.system(size: 34)).foregroundStyle(.secondary)
-                    }
+                    providerAvatar
                     Text("要做点什么？").font(.title2.weight(.semibold))
                     projectSwitcher(project)
                     let agent = L10n.text(cliAgentTitle(model.newAgent))
@@ -547,6 +542,43 @@ struct WorkspaceView: View {
             }
             if model.createsTerminal { terminalLauncher } else { composer(nil) }
         }
+    }
+
+    /// The companion portrait doubles as the provider switch: a tap flips between Codex and
+    /// Claude (the composer's model list follows), and a long press offers every agent.
+    private var providerAvatar: some View {
+        let agent = model.newAgent
+        let enabled = model.isPrepared && !model.isBusy
+        return Button { withAnimation(.snappy) { model.cycleChatProvider() } } label: {
+            VStack(spacing: 8) {
+                BrandMark().frame(width: 72, height: 72)
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                            .frame(width: 24, height: 24).background(theme.accent, in: Circle())
+                            .overlay(Circle().stroke(theme.canvas, lineWidth: 2))
+                            .offset(x: 6, y: 6)
+                    }
+                HStack(spacing: 4) {
+                    AppText(cliAgentTitle(agent))
+                    if model.createsTerminal { AppText("终端").foregroundStyle(.secondary) }
+                }.font(.caption.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(theme.accent.opacity(0.12), in: Capsule())
+                    .contentTransition(.opacity)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).disabled(!enabled)
+            .contextMenu {
+                ForEach(Self.agentIDs, id: \.self) { id in
+                    Button {
+                        if WorkspaceModel.chatProviders.contains(id) { model.chooseAgent(id) } else { model.chooseTerminal(agent: id) }
+                    } label: {
+                        if id == agent { Label { AppText(cliAgentTitle(id)) } icon: { Image(systemName: "checkmark") } }
+                        else { AppText(cliAgentTitle(id)) }
+                    }
+                }
+            }
+            .accessibilityLabel(Text("切换提供商，当前 \(L10n.text(cliAgentTitle(agent)))"))
+            .accessibilityHint("轻点在 Codex 和 Claude 之间切换，长按选择其他 Agent")
     }
 
     private func projectSwitcher(_ project: String) -> some View {
@@ -642,7 +674,7 @@ struct WorkspaceView: View {
                                 .padding().background(Color.indigo.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
                         }
                         if model.messages(for: session).isEmpty {
-                            if session.agent == "claude" { ClaudeAvatar(animated: true).frame(width: 64, height: 56) }
+                            BrandMark().frame(width: 64, height: 64)
                             Text("在下面输入任务，\(session.agentTitle) 会直接在这个项目中工作。")
                                 .foregroundStyle(.secondary).padding(.vertical)
                         }
@@ -718,6 +750,7 @@ struct WorkspaceView: View {
             selectEffort: { model.chooseEffort($0) },
             selectAccess: { model.accessMode = $0; model.accessModeChanged() },
             chooseTerminal: { model.chooseTerminal(agent: $0) },
+            chooseAgent: { model.chooseAgent($0) },
             newSession: { newSession(agent: $0) },
             manageAgents: { showAgents = true },
             showUsage: { showUsage = true },
@@ -761,6 +794,7 @@ private struct ComposerControls: View, Equatable {
     let selectEffort: (String) -> Void
     let selectAccess: (AccessMode) -> Void
     let chooseTerminal: (String) -> Void
+    let chooseAgent: (String) -> Void
     let newSession: (String) -> Void
     let manageAgents: () -> Void
     let showUsage: () -> Void
@@ -824,17 +858,27 @@ private struct ComposerControls: View, Equatable {
     @ViewBuilder
     private var modelMenu: some View {
         if isDraft {
-            ForEach(Self.chatAgents, id: \.self) { id in
+            // Only the current provider's models; the avatar (or the submenu below) switches provider.
+            if Self.chatAgents.contains(agent) {
                 Section {
-                    modelButtons(for: id)
-                    Button { chooseTerminal(id) } label: { checkLabel(L10n.text("在终端中运行"), checked: terminal && agent == id) }
-                } header: { AppText(cliAgentTitle(id)) }
+                    modelButtons(for: agent)
+                    Button { chooseTerminal(agent) } label: { checkLabel(L10n.text("在终端中运行"), checked: terminal) }
+                } header: { AppText(cliAgentTitle(agent)) }
+            } else {
+                Section {
+                    Button { chooseTerminal(agent) } label: { checkLabel(L10n.text(cliAgentTitle(agent)), checked: true) }
+                } header: { AppText("仅终端") }
             }
-            Section {
-                ForEach(Self.terminalAgents, id: \.self) { id in
-                    Button { chooseTerminal(id) } label: { checkLabel(L10n.text(cliAgentTitle(id)), checked: agent == id) }
+            Menu {
+                ForEach(Self.chatAgents.filter { $0 != agent }, id: \.self) { id in
+                    Button { chooseAgent(id) } label: { AppText(cliAgentTitle(id)) }
                 }
-            } header: { AppText("仅终端") }
+                Section {
+                    ForEach(Self.terminalAgents.filter { $0 != agent }, id: \.self) { id in
+                        Button { chooseTerminal(id) } label: { AppText(cliAgentTitle(id)) }
+                    }
+                } header: { AppText("仅终端") }
+            } label: { Label("切换提供商", systemImage: "arrow.triangle.2.circlepath") }
         } else {
             if !terminal {
                 Section { modelButtons(for: agent) } header: { AppText(cliAgentTitle(agent)) }

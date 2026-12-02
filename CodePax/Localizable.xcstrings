@@ -1,6 +1,39 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "切换提供商": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch provider"
+          }
+        }
+      }
+    },
+    "切换提供商，当前 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch provider, currently %@"
+          }
+        }
+      }
+    },
+    "轻点在 Codex 和 Claude 之间切换，长按选择其他 Agent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to switch between Codex and Claude; long-press to pick another agent"
+          }
+        }
+      }
+    },
     "%@:%@\n\n%@\n\n请与服务器上的 SSH 主机指纹核对。确认后保存，下次连接会自动校验。": {
       "extractionState": "manual",
       "localizations": {

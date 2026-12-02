@@ -293,7 +293,8 @@ final class WorkspaceModel: ObservableObject {
         let saved = preferenceDefaults.dictionary(forKey: draftModelKey(newAgent)) as? [String: String]
         selectedModel = saved?["model"] ?? configuration(for: newAgent).model
         selectedEffort = saved?["effort"] ?? ""
-        if isClaudeChat, claudeModels.isEmpty, supportsClaudeModels { Task { await loadModels() } }
+        if isClaudeChat, claudeModels.isEmpty, supportsClaudeModels { Task { await loadClaudeModels() } }
+        if newAgent == "codex", !createsTerminal, models.isEmpty, supportsCatalog { Task { await loadCodexModels() } }
     }
 
     private func rememberDraftModel() {
@@ -312,6 +313,17 @@ final class WorkspaceModel: ObservableObject {
         selectedModel = model
         selectedEffort = ""
         rememberDraftModel()
+    }
+
+    /// Chat-capable providers the draft avatar cycles through.
+    static let chatProviders = ["codex", "claude"]
+
+    /// Switches the draft to the next chat provider, restoring that provider's last model.
+    func cycleChatProvider() {
+        if !isDrafting { guard startDraft() else { return } }
+        let providers = Self.chatProviders
+        let index = providers.firstIndex(of: newAgent).map { createsTerminal ? $0 : $0 + 1 } ?? 0
+        chooseAgent(providers[index % providers.count])
     }
 
     func chooseEffort(_ effort: String) {
@@ -597,7 +609,8 @@ final class WorkspaceModel: ObservableObject {
             if supportsCatalog || supportsClaudeImport {
                 await syncHistory(reset: true)
             }
-            if supportsCatalog { await loadModels() }
+            await loadCodexModels()
+            if supportsClaudeChat { await loadClaudeModels() }
             if let selectedID { await select(selectedID) }
         } catch is CancellationError {
             return
@@ -750,37 +763,51 @@ final class WorkspaceModel: ObservableObject {
         } catch { self.error = error.localizedDescription }
     }
 
+    /// Reloads the catalog of the agent currently in use.
     func loadModels() async {
         if isClaudeChat {
             guard supportsClaudeModels else {
                 error = "请更新服务器后台以读取 Claude 具体型号和推理强度。"
                 return
             }
-            let identifier = selectedID
-            let previousModel = selectedModel
-            let previousEffort = selectedEffort
-            do {
-                var fields: [String: JSONValue] = ["action": .string("models"), "agent": .string("claude"), "refresh": .bool(true)]
-                if let identifier { fields["sessionId"] = .string(identifier) }
-                let catalog: CodexModelCatalog = try await request(fields)
-                guard selectedID == identifier, isClaudeChat else { return }
-                claudeModels = catalog.models
-                if selectedModel == previousModel, !previousModel.isEmpty,
-                   let resolved = catalog.models.first(where: { $0.model == previousModel || $0.aliases?.contains(previousModel) == true }) {
-                    selectedModel = resolved.model
-                }
-                if selectedEffort == previousEffort, !previousEffort.isEmpty,
-                   chosenModel?.supportedReasoningEfforts.contains(where: { $0.reasoningEffort == previousEffort }) != true {
-                    selectedEffort = ""
-                }
-            } catch { if selectedID == identifier { self.error = error.localizedDescription } }
-            return
+            await loadClaudeModels()
+        } else {
+            await loadCodexModels()
         }
+    }
+
+    /// Loads Codex's models independently of the selected agent, so the picker can show them
+    /// even when the workspace opened on a Claude draft.
+    func loadCodexModels() async {
         guard supportsCatalog else { return }
         do {
             let catalog: CodexModelCatalog = try await request(["action": .string("models"), "refresh": .bool(true)])
             models = catalog.models
         } catch { self.error = error.localizedDescription }
+    }
+
+    /// Loads Claude's models. The current selection is only reconciled while a Claude chat is in use.
+    func loadClaudeModels() async {
+        guard supportsClaudeModels else { return }
+        let identifier = selectedID
+        let previousModel = selectedModel
+        let previousEffort = selectedEffort
+        do {
+            var fields: [String: JSONValue] = ["action": .string("models"), "agent": .string("claude"), "refresh": .bool(true)]
+            if let identifier { fields["sessionId"] = .string(identifier) }
+            let catalog: CodexModelCatalog = try await request(fields)
+            guard selectedID == identifier else { return }
+            claudeModels = catalog.models
+            guard isClaudeChat else { return }
+            if selectedModel == previousModel, !previousModel.isEmpty,
+               let resolved = catalog.models.first(where: { $0.model == previousModel || $0.aliases?.contains(previousModel) == true }) {
+                selectedModel = resolved.model
+            }
+            if selectedEffort == previousEffort, !previousEffort.isEmpty,
+               chosenModel?.supportedReasoningEfforts.contains(where: { $0.reasoningEffort == previousEffort }) != true {
+                selectedEffort = ""
+            }
+        } catch { if selectedID == identifier && isClaudeChat { self.error = error.localizedDescription } }
     }
 
     func refreshUsage(force: Bool = false) async {
