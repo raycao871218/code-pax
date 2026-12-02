@@ -544,14 +544,15 @@ struct WorkspaceView: View {
         }
     }
 
-    /// The companion portrait doubles as the provider switch: a tap flips between Codex and
+    /// The provider's mark doubles as the provider switch: a tap flips between Codex and
     /// Claude (the composer's model list follows), and a long press offers every agent.
     private var providerAvatar: some View {
         let agent = model.newAgent
         let enabled = model.isPrepared && !model.isBusy
         return Button { withAnimation(.snappy) { model.cycleChatProvider() } } label: {
             VStack(spacing: 8) {
-                BrandMark().frame(width: 72, height: 72)
+                ProviderAvatar(agent: agent).frame(width: 72, height: 72).id(agent)
+                    .transition(.scale(scale: 0.85).combined(with: .opacity))
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
@@ -674,7 +675,7 @@ struct WorkspaceView: View {
                                 .padding().background(Color.indigo.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
                         }
                         if model.messages(for: session).isEmpty {
-                            BrandMark().frame(width: 64, height: 64)
+                            ProviderAvatar(agent: session.agent ?? "codex").frame(width: 64, height: 64)
                             Text("在下面输入任务，\(session.agentTitle) 会直接在这个项目中工作。")
                                 .foregroundStyle(.secondary).padding(.vertical)
                         }
@@ -844,7 +845,7 @@ private struct ComposerControls: View, Equatable {
         let agentTitle = L10n.text(cliAgentTitle(agent))
         if terminal { return agentTitle + " · " + L10n.text("终端") }
         let name = chosen?.displayName ?? (selectedModel.isEmpty ? L10n.text("默认模型") : selectedModel)
-        let effort = compact && isClaudeChat && !selectedEffort.isEmpty ? " · " + selectedEffort : ""
+        let effort = compact && !selectedEffort.isEmpty ? " · " + selectedEffort : ""
         return isDraft ? agentTitle + " · " + name + effort : name + effort
     }
 
@@ -852,7 +853,7 @@ private struct ComposerControls: View, Equatable {
         guard let effort = chosen?.supportedReasoningEfforts.first(where: { $0.reasoningEffort == selectedEffort }) else {
             return L10n.text("默认推理强度")
         }
-        return isClaudeChat ? L10n.text(effort.title) : effort.reasoningEffort
+        return L10n.text(effort.title)
     }
 
     @ViewBuilder
@@ -929,7 +930,7 @@ private struct ComposerControls: View, Equatable {
         if let chosen, !chosen.supportedReasoningEfforts.isEmpty {
             Picker("推理强度", selection: Binding(get: { selectedEffort }, set: selectEffort)) {
                 Text("默认推理强度").tag("")
-                ForEach(chosen.supportedReasoningEfforts) { AppText(isClaudeChat ? $0.title : $0.reasoningEffort).tag($0.reasoningEffort) }
+                ForEach(chosen.supportedReasoningEfforts) { AppText($0.title).tag($0.reasoningEffort) }
             }
         }
     }
