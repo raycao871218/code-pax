@@ -243,7 +243,7 @@ final class WorkspaceModel: ObservableObject {
     }
     var chosenModel: CodexModel? {
         chatModels.first(where: { $0.model == selectedModel || $0.aliases?.contains(selectedModel) == true }) ??
-        (isClaudeChat && selectedModel.isEmpty ? claudeModels.first(where: \.isDefault) : nil)
+        (selectedModel.isEmpty ? chatModels.first(where: \.isDefault) : nil)
     }
     func supportsChat(for agent: String) -> Bool {
         agent == "codex" ? codexReady : agent == "claude" && supportsClaudeChat
@@ -327,6 +327,8 @@ final class WorkspaceModel: ObservableObject {
     }
 
     func chooseEffort(_ effort: String) {
+        // Codex only accepts an effort together with an explicit model, so pin the default one.
+        if !effort.isEmpty, selectedModel.isEmpty, !isClaudeChat, let resolved = chosenModel { selectedModel = resolved.model }
         selectedEffort = effort
         rememberDraftModel()
     }
