@@ -551,7 +551,7 @@ struct WorkspaceView: View {
         let enabled = model.isPrepared && !model.isBusy
         return Button { withAnimation(.snappy) { model.cycleChatProvider() } } label: {
             VStack(spacing: 8) {
-                AssistantPortrait(agent: agent, usesTransparentPortrait: true, animatesIdle: true).frame(width: 72, height: 72).id(agent)
+                AssistantPortrait(agent: agent, usesTransparentPortrait: true, animatesIdle: true).frame(width: 112, height: 112).id(agent)
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: "arrow.triangle.2.circlepath")
@@ -676,7 +676,7 @@ struct WorkspaceView: View {
                         }
                         if model.messages(for: session).isEmpty {
                             AssistantPortrait(agent: session.agent ?? "codex", usesTransparentPortrait: true, animatesIdle: true)
-                                .frame(width: 64, height: 64)
+                                .frame(width: 96, height: 96)
                             Text("在下面输入任务，\(session.agentTitle) 会直接在这个项目中工作。")
                                 .foregroundStyle(.secondary).padding(.vertical)
                         }
@@ -1063,8 +1063,8 @@ private struct ConversationRow: View {
                         if theme.isCompanion {
                             HStack(spacing: 8) {
                                 if let avatarState {
-                                    CompanionAvatar(state: avatarState, agent: agent).frame(width: 72, height: 72)
-                                } else { AssistantPortrait(agent: agent).frame(width: 56, height: 56) }
+                                    CompanionAvatar(state: avatarState, agent: agent).frame(width: 96, height: 96)
+                                } else { AssistantPortrait(agent: agent).frame(width: 72, height: 72) }
                                 Text(cliAgentTitle(agent)).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                                 Spacer()
                             }
