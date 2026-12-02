@@ -24,6 +24,7 @@ enum AssistantCharacter: String {
 
 struct AssistantPortrait: View {
     var agent: String = "codex"
+    var usesTransparentPortrait = false
     @ObservedObject private var store = CustomAvatarStore.shared
     var body: some View {
         GeometryReader { geometry in
@@ -31,7 +32,8 @@ struct AssistantPortrait: View {
                 if agent == "codex", let image = store.appearance.displayPortrait {
                     Image(uiImage: image).resizable().interpolation(.high).scaledToFill()
                 } else if let character = AssistantCharacter(rawValue: agent) {
-                    Image(character.portraitAsset).resizable().interpolation(.high).scaledToFit()
+                    let asset = usesTransparentPortrait ? "\(character.assetPrefix)TransparentPortrait" : character.portraitAsset
+                    Image(asset).resizable().interpolation(.high).scaledToFit()
                 } else {
                     Image(systemName: "terminal").resizable().scaledToFit().padding(10)
                 }

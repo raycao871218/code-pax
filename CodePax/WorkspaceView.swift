@@ -551,7 +551,7 @@ struct WorkspaceView: View {
         let enabled = model.isPrepared && !model.isBusy
         return Button { withAnimation(.snappy) { model.cycleChatProvider() } } label: {
             VStack(spacing: 8) {
-                AssistantPortrait(agent: agent).frame(width: 72, height: 72).id(agent)
+                AssistantPortrait(agent: agent, usesTransparentPortrait: true).frame(width: 72, height: 72).id(agent)
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: "arrow.triangle.2.circlepath")
@@ -675,7 +675,8 @@ struct WorkspaceView: View {
                                 .padding().background(Color.indigo.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
                         }
                         if model.messages(for: session).isEmpty {
-                            AssistantPortrait(agent: session.agent ?? "codex").frame(width: 64, height: 64)
+                            AssistantPortrait(agent: session.agent ?? "codex", usesTransparentPortrait: true)
+                                .frame(width: 64, height: 64)
                             Text("在下面输入任务，\(session.agentTitle) 会直接在这个项目中工作。")
                                 .foregroundStyle(.secondary).padding(.vertical)
                         }
